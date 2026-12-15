@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<!--
+    █████▄  ██  ██ █████▄ ▄████▄ ██████ ▄████▄
+    ██▄▄██▄ ██  ██ ██▄▄██ ██▄▄██   ██   ██  ██
+    ██   ██ ▀████▀ ██▄▄█▀ ██  ██   ██   ▀████▀
+
+    ████▄  ▄████▄ ██     ██     ▄████▄
+    ██  ██ ██▄▄██ ██     ██     ██▄▄██
+    ████▀  ██  ██ ██████ ██████ ██  ██
+
+    ███  ██ ▄████▄ ██████ ▄████▄
+    ██ ▀▄██ ██▄▄██   ██   ██  ██
+    ██   ██ ██  ██   ██   ▀████▀
+-->
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calcola Svapo Girasole</title>
+  <meta name="description" content="Calcolatore di ricette per liquidi da svapo: aromi, shot e booster di nicotina, basi VG/PG.">
+  <meta name="theme-color" content="#0838a0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="assets/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+  /* ---------- Font (locale: funziona anche offline, nessuna chiamata a Google) ---------- */
+  @font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("assets/poppins-latin-400-normal.woff2") format("woff2");
+  }
+
+  @font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("assets/poppins-latin-700-normal.woff2") format("woff2");
+  }
+
+  /* ---------- Base ---------- */
+  ::selection {
+    background-color: #fbff0b;
+    color: black;
+  }
+
+  body {
+    margin: 0;
+    padding: 30px 0 0;
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: radial-gradient(circle at 65% 65%, rgb(62, 150, 233), rgb(8, 56, 160), rgb(0, 8, 12));
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: whitesmoke;
+    text-shadow: 0px 2px 2px rgba(0, 0, 0, 0.7), 0px 1px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  img {
+    pointer-events: none;
+  }
+
+  .sfondo {
+    position: fixed;
+    top: 50%;
+    translate: 0 -50%;
+    width: 3000px;
+    right: -1000px;
+    filter: opacity(0.1);
+  }
+
+  :focus-visible {
+    outline: 2px solid #fbff0b;
+    outline-offset: 2px;
+  }
+
+  /* ---------- Pannello principale ---------- */
+  .vetro {
+    box-sizing: border-box;
+    width: min(880px, calc(100% - 20px));
+    min-height: 798px;
+    margin-block: auto;
+    padding: 1.5em 2.5em;
+    border-top: 1px rgba(122, 217, 255, 0.452) solid;
+    border-radius: 1em;
+    backdrop-filter: blur(20px);
+    background-image: radial-gradient(circle at left top, rgba(33, 211, 255, 0.2), rgba(185, 239, 255, 0));
+    box-shadow: 0px 15px 40px 0px rgba(0, 0, 0, 0.3), 0px 5px 10px 0px rgba(0, 0, 0, 0.3), inset 8px 24px 48px rgba(75, 204, 255, 0.1), inset 4px 4px 20px rgba(217, 242, 255, 0.1), inset 0px 100px 100px rgba(150, 200, 255, 0.2);
+  }
+
+  .vetro > * {
+    display: flex;
+    text-align: center;
+    padding: 1em;
+  }
+
+  .form-card {
+    flex-direction: column;
+    row-gap: 10px;
+  }
+
+  .results {
+    display: block;
+  }
+
+  /* ---------- Riquadri risultati ---------- */
+  .composizione-visiva,
+  .ingredienti {
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    padding: 1em;
+    text-align: center;
+    background-image: radial-gradient(circle at left top, rgba(97, 223, 255, 0.5), rgba(185, 239, 255, 0));
+    border-radius: 0.5em;
+    box-shadow: 0px 5px 5px 0px rgba(0, 0, 0, 0.1), 0px 3px 10px 0px rgba(0, 0, 0, 0.4), inset 3px 5px 15px rgba(246, 252, 255, 0.2);
+  }
+
+  .composizione-visiva hr,
+  .ingredienti hr {
+    width: 90%;
+    height: 2px;
+    border: none;
+    background-color: rgb(189, 210, 220);
+    box-shadow: 0px 2px 3px rgba(0, 0, 0, 0.5);
+  }
+
+  .composizione-visiva hr {
+    margin-bottom: 1em;
+  }
+
+  /* ---------- Barre di proporzione e legende ---------- */
+  .prop-bar,
+  .vgpg-bar {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+    align-items: center;
+    padding: 0.3em;
+    margin-bottom: 1em;
+    text-align: center;
+    color: black;
+    font-weight: bold;
+    text-shadow: none;
+  }
+
+  .prop-legend,
+  .vgpg-legend {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    column-gap: 50px;
+  }
+
+  .seg-aroma, .seg-nic, .seg-vg, .seg-pg, .vgpg-vg, .vgpg-pg {
+    height: 26px;
+    align-content: center;
+    box-shadow: 0px 5px 5px 0px rgba(0, 0, 0, 0.1), 0px 3px 15px 0px rgba(0, 0, 0, 0.3);
+    font-size: 14px;
+    line-height: 0.9em;
+  }
+
+  .leg-aroma, .leg-nic, .leg-vg, .leg-pg {
+    margin: 0px;
+  }
+
+  .leg-aroma::before, .leg-nic::before, .leg-vg::before, .leg-pg::before, .vgpg-leg-vg::before, .vgpg-leg-pg::before {
+    position: absolute;
+    translate: -150% 50%;
+    content: "";
+    width: 0.8em;
+    height: 0.8em;
+    box-shadow: 0px 2px 2px 0px rgba(0, 0, 0, 0.4), 0px 3px 6px 0px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Colori: aroma, nicotina, VG, PG (barre e legende) */
+  .seg-aroma, .leg-aroma::before { background-color: rgb(228, 56, 56); }
+  .seg-nic, .leg-nic::before { background-color: rgb(241, 86, 255); }
+  .seg-vg, .vgpg-vg, .leg-vg::before, .vgpg-leg-vg::before { background-color: rgb(255, 218, 6); }
+  .seg-pg, .vgpg-pg, .leg-pg::before, .vgpg-leg-pg::before { background-color: rgb(4, 218, 4); }
+
+  /* ---------- Form ---------- */
+  .wrapper_select {
+    display: inline-flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  select {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    padding: 0.5em 2em 0.5em 0.3em;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.2em;
+    color: rgb(14, 27, 48);
+    background-color: #def3ff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14 '%3E%3Cpath d='M0 4l4 8 4-8' fill='black' stroke='black' /%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    border-radius: 0.5em;
+    border-top: 2px rgba(119, 181, 253, 0.4) solid;
+    border-left: 0px;
+    border-right: 0px;
+    border-bottom: 2px rgba(15, 37, 65, 0.4) solid;
+    box-shadow: 0px 7px 30px 0px rgba(0, 0, 0, 0.1), 0px 2px 8px 0px rgba(0, 0, 0, 0.3);
+    appearance: none;
+  }
+
+  option {
+    color: rgba(0, 0, 0, 0.8);
+  }
+
+  option:disabled {
+    color: rgba(0, 0, 0, 0.3);
+  }
+
+  button {
+    padding: 0.5em;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 0.2em;
+    color: whitesmoke;
+    background-color: #e92a2a;
+    border-radius: 0.5em;
+    border-top: 2px rgba(253, 119, 119, 0.4) solid;
+    border-left: 0px;
+    border-right: 0px;
+    border-bottom: 2px rgba(65, 15, 15, 0.4) solid;
+    box-shadow: 0px 7px 10px rgba(0, 0, 0, 0.3), 0px 10px 30px rgba(0, 0, 0, 0.1);
+    text-shadow: 0px 2px 5px rgba(0, 0, 0, 0.4), 0px 4px 10px rgba(0, 0, 0, 0.2);
+    transition: 0.1s ease-in-out;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #cc2c2c;
+    border-top: 2px rgba(65, 15, 15, 0.4) solid;
+    border-bottom: 2px rgba(253, 119, 119, 0.4) solid;
+  }
+
+  .error-msg {
+    display: none;
+    color: rgb(255, 43, 43);
+    font-weight: bold;
+    animation: erroranim 1s linear infinite;
+  }
+
+  @keyframes erroranim {
+    from { color: whitesmoke; }
+    to { color: rgb(255, 43, 43); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .error-msg { animation: none; }
+  }
+
+  /* ---------- Ingredienti e riepilogo ---------- */
+  .summary-panel,
+  .ingredients-grid {
+    display: flex;
+    flex-direction: row;
+    column-gap: 20px;
+    justify-content: center;
+  }
+
+  .ing-item {
+    margin: 0;
+  }
+
+  .booster-box {
+    display: none;
+    flex-direction: column;
+    row-gap: 0.2em;
+    padding: 10px 0px 10px 75px;
+    text-align: left;
+    background-image: linear-gradient(90deg, transparent, rgb(24, 134, 33) 20%, transparent);
+  }
+
+  .mescolaperdueminuti {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    font-size: 12px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 30px;
+    padding: 30px 10px 10px;
+    font-size: 12px;
+    text-align: center;
+    background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.7), transparent);
+  }
+
+  footer img {
+    filter: saturate(0) contrast(1.5);
+  }
+
+  footer img:first-of-type { width: 30px; }
+  footer img:last-of-type { width: 25px; }
+
+  /* ---------- Smartphone ---------- */
+  @media screen and (max-width: 768px) {
+    /* Su mobile il pannello occupa lo schermo e scorre al suo interno */
+    body {
+      height: 100vh;
+      height: 100dvh;
+      padding-top: 10px;
+      overflow: hidden;
+    }
+
+    .vetro {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 95%;
+      margin-block: 0;
+      padding: 10px;
+      overflow-y: auto;
+    }
+
+    footer {
+      flex: none;
+      margin-top: 0;
+      padding-top: 6px;
+      font-size: 8px;
+    }
+
+    footer img:first-of-type { width: 24px; }
+    footer img:last-of-type { width: 22px; }
+
+    .wrapper_select {
+      flex-direction: column;
+    }
+
+    select {
+      font-size: 20px;
+    }
+
+    button {
+      font-size: 24px;
+    }
+
+    .error-msg {
+      font-size: 18px;
+    }
+
+    .prop-legend,
+    .vgpg-legend {
+      font-size: 10px;
+      column-gap: 25px;
+    }
+
+    .prop-bar,
+    .vgpg-bar {
+      margin-bottom: 5px;
+    }
+
+    .ingredients-grid,
+    .summary-panel {
+      flex-wrap: wrap;
+      column-gap: 0.5em;
+      font-size: 12px;
+      line-height: 1.3em;
+    }
+
+    .ingredients-grid {
+      margin-top: 1em;
+    }
+
+    .ingredients-grid > *,
+    .summary-panel > * {
+      text-align: left;
+    }
+
+    .booster-box {
+      flex-wrap: wrap;
+      padding-left: 25px;
+    }
+  }
+  </style>
+  <script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     CONFIGURAZIONE  (qui si modificano formati, nicotine e tagli)
+     ===================================================================== */
+
+  var BOOSTER_ML = 10; // ogni flacone di nicotina (booster) è da 10 ml
+
+  // Tagli di nicotina (mg/ml) disponibili, per tipo di base del booster
+  var TAGLI_NICOTINA = { //da modificare | basi 50/50 & fullVG
+    '50_50': [9, 18, 20],
+    'full_vg': [6, 9, 12, 18, 20]
+  };
+
+  // Formati di aroma.
+  //   ml     = ml del flacone di aroma      total = ml del liquido finale
+  //   pg/vg  = composizione % dell'aroma    nic   = mg/ml proposti nel menu
+  //   enabled: false = non compare nel menu (per riattivarlo basta mettere true)
+  //   mix: true = liquido già pronto "Mix Series" (50/50)
+  var FORMATS = [
+    { id: 'AROMA_CONC', label: 'Aroma Concentrato 10ml (10%)', ml: 10, pg: 100, vg: 0, total: 100, enabled: true,
+      nic: ['0', '3', '4', '6', '8', '9', '10', '12', '13.5', '14', '15', '16', '18'] },
+    { id: 'AROMA_SHOT_20', label: 'Aroma Shot 20ml (20+40 ml)', ml: 20, pg: 100, vg: 0, total: 60, enabled: true,
+      nic: ['0', '4', '6', '8', '9', '10'] },
+    { id: 'AROMA_SHOT_10', label: 'Aroma Shot 10ml (10+50 ml)', ml: 10, pg: 100, vg: 0, total: 60, enabled: false,
+      nic: ['0', '3', '4', '6', '8', '9', '10', '12'] },
+    { id: 'AROMA_MINI_SHOT_10', label: 'Aroma Mini Shot 10ml (10+10 ml)', ml: 10, pg: 100, vg: 0, total: 20, enabled: true,
+      nic: ['0', '4.5', '6', '9', '10'] },
+    { id: 'AROMA_MINI_SHOT_10_20', label: 'Aroma Mini Shot 10ml (10+20 ml)', ml: 10, pg: 100, vg: 0, total: 30, enabled: false,
+      nic: ['0', '3', '4', '6', '8', '9', '10', '12'] },
+    { id: 'MIXVAPE_30', label: 'Liquido Mix Series 30ml (30+30 ml)', ml: 30, pg: 50, vg: 50, total: 60, mix: true, enabled: false,
+      nic: ['0', '3', '4', '6', '8', '9', '10'] },
+    { id: 'MIXVAPE_20', label: 'Liquido Mix Series 20ml (20+40 ml)', ml: 20, pg: 50, vg: 50, total: 60, mix: true, enabled: false,
+      nic: ['0', '3', '4', '6', '8', '9', '10', '12'] },
+    { id: 'MIXVAPE_10', label: 'Liquido Mini Mix Series 10ml (10+10 ml)', ml: 10, pg: 50, vg: 50, total: 20, mix: true, enabled: false,
+      nic: ['0', '3', '6', '9', '10'] }
+  ];
+
+  var FORMATS_BY_ID = {};
+  FORMATS.forEach(function (f) { FORMATS_BY_ID[f.id] = f; });
+
+  /* =====================================================================
+     UTILITÀ
+     ===================================================================== */
+
+  function r2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+  }
+
+  // Numero in formato italiano, senza zeri inutili (10 -> "10", 13.5 -> "13,5")
+  function fmtN(n) {
+    return r2(n).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  }
+
+  function plural(n, one, many) {
+    return Number(n) === 1 ? one : many;
+  }
+
+  function somma(arr) {
+    return arr.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  /* =====================================================================
+     CALCOLO
+     ===================================================================== */
+
+  var comboCache = {};
+
+  // Tutte le combinazioni (con ripetizione) di n flaconi presi dai tagli di un tipo di booster
+  function combinazioni(kind, n) {
+    var key = kind + ':' + n;
+    if (comboCache[key]) return comboCache[key];
+
+    var tagli = TAGLI_NICOTINA[kind];
+    var out = [];
+    (function build(start, left, current) {
+      if (left === 0) {
+        out.push(current.slice());
+        return;
+      }
+      for (var i = start; i < tagli.length; i++) {
+        current.push(tagli[i]);
+        build(i, left - 1, current);
+        current.pop();
+      }
+    })(0, n, []);
+
+    comboCache[key] = out;
+    return out;
+  }
+
+  // Preferenze: 1) più booster Full VG che 50/50, 2) rapporto VG/PG più vicino al target,
+  // 3) meno flaconi possibile.
+  function migliore(cand, cur) {
+    if (!cur) return true;
+
+    var candVG = cand.boosterVG > cand.boosterPG;
+    var curVG = cur.boosterVG > cur.boosterPG;
+    if (candVG !== curVG) return candVG;
+
+    if (cand.ratioError !== cur.ratioError) return cand.ratioError < cur.ratioError;
+
+    return cand.flaconi < cur.flaconi;
+  }
+
+  // Cerca la miscela di booster e basi che dà esattamente la nicotina richiesta.
+  // Restituisce null se con i tagli disponibili non esiste alcuna soluzione.
+  function trovaMiscela(fmt, targetNic, targetRatio) {
+    var total = fmt.total;
+    var spazio = total - fmt.ml; // ml disponibili dopo l'aroma
+    if (spazio < 0) return null;
+
+    var maxFlaconi = Math.floor(spazio / BOOSTER_ML);
+    var aromaVG = fmt.ml * (fmt.vg / 100);
+    var aromaPG = fmt.ml * (fmt.pg / 100);
+    var best = null;
+
+    for (var n5050 = 0; n5050 <= maxFlaconi; n5050++) {
+      var lista5050 = combinazioni('50_50', n5050);
+
+      for (var a = 0; a < lista5050.length; a++) {
+        for (var nVG = 0; nVG <= maxFlaconi - n5050; nVG++) {
+          var listaVG = combinazioni('full_vg', nVG);
+
+          for (var b = 0; b < listaVG.length; b++) {
+            var flaconi = n5050 + nVG;
+            if (flaconi <= 0) continue;
+
+            var nicMg = (somma(lista5050[a]) + somma(listaVG[b])) * BOOSTER_ML;
+            if (Math.abs(nicMg / total - targetNic) > 0.000001) continue;
+
+            var boosterVG = (n5050 * BOOSTER_ML) / 2 + nVG * BOOSTER_ML;
+            var boosterPG = (n5050 * BOOSTER_ML) / 2;
+            var baseRimasta = spazio - flaconi * BOOSTER_ML;
+
+            // la base si divide in flaconi da 10 ml
+            for (var vgBase = 0; vgBase <= baseRimasta; vgBase += 10) {
+              var finalVG = aromaVG + boosterVG + vgBase;
+              var cand = {
+                ratioError: Math.abs((finalVG / total) * 100 - targetRatio),
+                flaconi: flaconi,
+                boosterVG: boosterVG,
+                boosterPG: boosterPG,
+                baseVG: vgBase,
+                basePG: baseRimasta - vgBase,
+                nicMg: nicMg,
+                c5050: lista5050[a],
+                cVG: listaVG[b]
+              };
+              if (migliore(cand, best)) best = cand;
+            }
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  // Righe di testo del tipo "2 flaconi Nicotina 18 mg/ml (Full VG) - 10ml"
+  function dettagliBooster(c5050, cVG) {
+    var righe = [];
+    [[c5050, '50/50'], [cVG, 'Full VG']].forEach(function (gruppo) {
+      var conteggio = {};
+      gruppo[0].forEach(function (mg) { conteggio[mg] = (conteggio[mg] || 0) + 1; });
+
+      Object.keys(conteggio).map(Number).sort(function (x, y) { return x - y; }).forEach(function (mg) {
+        var n = conteggio[mg];
+        righe.push(n + ' ' + plural(n, 'flacone', 'flaconi') + ' Nicotina ' + mg +
+          ' mg/ml (' + gruppo[1] + ') - ' + BOOSTER_ML + 'ml');
+      });
+    });
+    return righe;
+  }
+
+  function finalizza(res) {
+    res.realVGtot = r2(res.aromaVGvol + res.baseVGvol + res.boosterVGvol);
+    res.realPGtot = r2(res.aromaPGvol + res.basePGvol + res.boosterPGvol);
+    res.total = r2(res.aromaVol + res.baseVGvol + res.basePGvol + res.boosterVol);
+    res.actualNic = res.total > 0 ? r2(res.nicMgTotal / res.total) : 0;
+    res.realVGpct = res.total > 0 ? Math.round((res.realVGtot / res.total) * 100) : 0;
+    res.realPGpct = 100 - res.realVGpct;
+    return res;
+  }
+
+  // Restituisce la ricetta completa, oppure null se non realizzabile
+  function calcola(fmt, targetNic, targetRatio) {
+    var res = {
+      formatKey: fmt.id,
+      isMix: !!fmt.mix,
+      targetNic: targetNic,
+      vgRatio: targetRatio,
+      pgRatio: 100 - targetRatio,
+      aromaVol: fmt.ml,
+      aromaVGvol: r2(fmt.ml * (fmt.vg / 100)),
+      aromaPGvol: r2(fmt.ml * (fmt.pg / 100)),
+      baseVGvol: 0,
+      basePGvol: 0,
+      boosterVol: 0,
+      boosterVGvol: 0,
+      boosterPGvol: 0,
+      nicMgTotal: 0,
+      boosterDetails: []
+    };
+
+    // Senza nicotina: solo basi VG/PG per arrivare al rapporto richiesto
+    if (targetNic === 0) {
+      var baseVol = r2(fmt.total - res.aromaVol);
+      var needVG = r2(r2(fmt.total * (targetRatio / 100)) - res.aromaVGvol);
+      res.baseVGvol = Math.max(0, Math.min(needVG, baseVol));
+      res.basePGvol = r2(baseVol - res.baseVGvol);
+      return finalizza(res);
+    }
+
+    var best = trovaMiscela(fmt, targetNic, targetRatio);
+    if (!best) return null;
+
+    res.boosterVol = r2(best.flaconi * BOOSTER_ML);
+    res.boosterVGvol = r2(best.boosterVG);
+    res.boosterPGvol = r2(best.boosterPG);
+    res.baseVGvol = r2(best.baseVG);
+    res.basePGvol = r2(best.basePG);
+    res.nicMgTotal = r2(best.nicMg);
+    res.boosterDetails = dettagliBooster(best.c5050, best.cVG);
+    return finalizza(res);
+  }
+
+  /* =====================================================================
+     INTERFACCIA
+     ===================================================================== */
+
+  function makeIngLine(cls, label, val, unit) {
+    return '<p class="ing-item ic-' + cls + '">' + label + ' <b>' + fmtN(val) + ' ' + unit + '</b></p>';
+  }
+
+  function initCalc() {
+    var wrapper = document.getElementById('calc-wrapper');
+    var selFormat = document.getElementById('start_format');
+    var selNic = document.getElementById('target_nic');
+    var selRatio = document.getElementById('target_ratio');
+    var btnCalc = document.getElementById('btn-calcola');
+    var errMsg = document.getElementById('error-msg');
+    var grid = document.getElementById('ingredients-grid');
+    var boosterBox = document.getElementById('booster-box');
+
+    function showError(msg) {
+      errMsg.textContent = msg;
+      errMsg.style.display = 'block';
+    }
+
+    function clearError() {
+      errMsg.textContent = '';
+      errMsg.style.display = 'none';
+    }
+
+    // Menu degli aromi, generato da FORMATS
+    FORMATS.filter(function (f) { return f.enabled; }).forEach(function (f) {
+      selFormat.add(new Option(f.label, f.id));
+    });
+
+    // Menu della nicotina: mostra solo i valori del formato scelto
+    // (senza formato scelto mostra tutti i valori possibili).
+    // Se il valore già scelto non esiste per il nuovo formato, torna su "NICOTINA".
+    function rebuildNic(fmt) {
+      var precedente = selNic.value;
+      var valori;
+
+      if (fmt) {
+        valori = fmt.nic;
+      } else {
+        var visti = {};
+        FORMATS.forEach(function (f) {
+          if (f.enabled) f.nic.forEach(function (v) { visti[v] = true; });
+        });
+        valori = Object.keys(visti).sort(function (x, y) { return x - y; });
+      }
+
+      selNic.innerHTML = '';
+      var segnaposto = new Option('NICOTINA', '', true, true);
+      segnaposto.hidden = true;
+      selNic.add(segnaposto);
+      valori.forEach(function (v) {
+        selNic.add(new Option(fmtN(Number(v)) + ' mg/ml', v));
+      });
+      selNic.value = valori.indexOf(precedente) !== -1 ? precedente : '';
+    }
+
+    function renderResults(r) {
+      var total = r.total || 1;
+      var pA = r2((r.aromaVol / total) * 100);
+      var pN = r2((r.boosterVol / total) * 100);
+      var pV = r2((r.baseVGvol / total) * 100);
+      var pP = r2((r.basePGvol / total) * 100);
+
+      // Barra "composizione visiva"
+      var larghezze = { aroma: pA, nic: pN, vg: pV, pg: pP };
+      Object.keys(larghezze).forEach(function (k) {
+        var el = wrapper.querySelector('[data-seg="' + k + '"]');
+        var w = larghezze[k];
+        el.style.width = w + '%';
+        el.textContent = w > 5 ? (k === 'vg' ? 'VG ' : k === 'pg' ? 'PG ' : '') + fmtN(Math.round(w)) + '%' : '';
+      });
+
+      // Barra VG/PG reale
+      var vgSeg = wrapper.querySelector('[data-vgseg="vg"]');
+      var pgSeg = wrapper.querySelector('[data-vgseg="pg"]');
+      vgSeg.style.width = r.realVGpct + '%';
+      pgSeg.style.width = r.realPGpct + '%';
+      vgSeg.textContent = r.realVGpct > 8 ? r.realVGpct + '% VG' : '';
+      pgSeg.textContent = r.realPGpct > 8 ? r.realPGpct + '% PG' : '';
+      wrapper.querySelector('[data-vgleg="vg"]').textContent = 'VG ' + fmtN(r.realVGtot) + ' ml';
+      wrapper.querySelector('[data-vgleg="pg"]').textContent = 'PG ' + fmtN(r.realPGtot) + ' ml';
+
+      // Ingredienti
+      var righe = [
+        makeIngLine('aroma', 'Aroma', r.aromaVol, 'ml'),
+        makeIngLine('vg', 'Base VG', r.baseVGvol, 'ml'),
+        makeIngLine('pg', 'Base PG', r.basePGvol, 'ml')
+      ];
+      if (r.boosterVol > 0 || (r.targetNic === 0 && r.isMix)) {
+        righe.splice(1, 0, makeIngLine('nicotine', 'Booster / Nicotina', r.boosterVol, 'ml'));
+      }
+      grid.innerHTML = righe.join('');
+
+      // Riepilogo
+      var nicDiff = Math.abs(r.actualNic - r.targetNic);
+      var densDiff = Math.abs(r.realVGpct - r.vgRatio);
+      var nicNote = nicDiff > 0.05 ? ' (target ' + fmtN(r.targetNic) + ')' : '';
+      var densNote = densDiff > 5 ? ' (target ' + r.vgRatio + '/' + r.pgRatio + ')' : '';
+
+      wrapper.querySelector('.sum-vol').innerHTML = '<b>' + fmtN(r.total) + ' ml</b>';
+      wrapper.querySelector('.sum-nic').innerHTML = r.targetNic > 0
+        ? '<b>' + fmtN(r.actualNic) + ' mg/ml</b>' + nicNote
+        : '<b>0 mg/ml</b>';
+      wrapper.querySelector('.sum-density').innerHTML = '<b>' + r.realVGpct + 'VG / ' + r.realPGpct + 'PG</b>' + densNote;
+
+      // Ricetta passo-passo
+      var ricetta = ['<b>1 flacone Aroma ' + fmtN(r.aromaVol) + ' ml</b>'];
+      if (r.boosterVol > 0) {
+        ricetta.push('<b>' + r.boosterDetails.join('<br>') + '</b>' + (nicDiff > 0.05 ? ' (target ' + fmtN(r.targetNic) + ' mg/ml)' : ''));
+      }
+      ricetta.push('<b>Base VG: ' + fmtN(r.baseVGvol) + ' ml</b>');
+      ricetta.push('<b>Base PG: ' + fmtN(r.basePGvol) + ' ml</b>');
+      ricetta.push('<u>Nicotina reale ottenuta: <b>' + fmtN(r.actualNic) + ' mg/ml</b></u>');
+      boosterBox.innerHTML = ricetta.join('');
+      boosterBox.style.display = 'flex';
+    }
+
+    selFormat.addEventListener('change', function () {
+      rebuildNic(FORMATS_BY_ID[selFormat.value]);
+      clearError();
+    });
+
+    selNic.addEventListener('change', clearError);
+
+    btnCalc.addEventListener('click', function () {
+      var fmt = FORMATS_BY_ID[selFormat.value];
+
+      if (!fmt) {
+        showError('NESSUN AROMA SELEZIONATO');
+        return;
+      }
+      if (selNic.value === '') {
+        showError('NESSUNA NICOTINA SELEZIONATA');
+        return;
+      }
+
+      var result = calcola(fmt, parseFloat(selNic.value), parseInt(selRatio.value, 10));
+      if (!result) {
+        showError('COMBINAZIONE NON REALIZZABILE CON I FLACONI DISPONIBILI');
+        return;
+      }
+
+      clearError();
+      renderResults(result);
+
+      // pronto per un nuovo calcolo
+      selFormat.selectedIndex = 0;
+      rebuildNic(null);
+      selNic.selectedIndex = 0;
+
+      boosterBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    rebuildNic(null);
+  }
+
+  document.addEventListener('DOMContentLoaded', initCalc);
+
+  // Service worker: permette l'installazione come app e l'uso offline
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+})();
+  </script>
+</head>
+<body>
+  <img class="sfondo" src="assets/sfondo.svg" alt="" aria-hidden="true">
+
+  <main class="vetro" id="calc-wrapper">
+    <!-- Form -->
+    <div class="form-card" id="form-card">
+      <div class="wrapper_select">
+        <!-- I formati e i valori di nicotina vengono generati dallo script (vedi FORMATS) -->
+        <select id="start_format" aria-label="Aroma">
+          <option value="" hidden selected>AROMI</option>
+        </select>
+
+        <select id="target_nic" aria-label="Nicotina">
+          <option value="" hidden selected>NICOTINA</option>
+        </select>
+
+        <select id="target_ratio" aria-label="Rapporto VG/PG" hidden>
+          <option value="50" selected>50/50 — Guancia (MTL)</option>
+          <!--option value="60">60/40 — Flavor</option>
+          <option value="70">70/30 — Polmone (DL)</option>
+          <option value="80">80/20 — Cloud</option-->
+        </select>
+      </div>
+      <button type="button" class="btn-calc btn-calcola" id="btn-calcola">CALCOLA</button>
+      <div class="error-msg" id="error-msg" aria-live="assertive"></div>
+    </div>
+
+    <!-- Risultati -->
+    <div class="results" id="results">
+      <!-- Barre di proporzione -->
+      <div class="composizione-visiva">
+        <b>COMPOSIZIONE VISIVA</b>
+        <div class="prop-bar" aria-label="Grafico proporzioni ingredienti">
+          <div class="seg-aroma" data-seg="aroma"></div>
+          <div class="seg-nic" data-seg="nic"></div>
+          <div class="seg-vg" data-seg="vg"></div>
+          <div class="seg-pg" data-seg="pg"></div>
+        </div>
+        <div class="prop-legend">
+          <p class="legend-item leg-aroma">Aroma</p>
+          <p class="legend-item leg-nic">Booster/Base nic.</p>
+          <p class="legend-item leg-vg">Base VG</p>
+          <p class="legend-item leg-pg">Base PG</p>
+        </div>
+        <hr>
+
+        <!-- Barra composizione reale VG/PG -->
+        <b>COMPOSIZIONE VG/PG REALE NEL LIQUIDO FINALE</b>
+        <div class="vgpg-bar">
+          <div class="vgpg-seg vgpg-vg" data-vgseg="vg"></div>
+          <div class="vgpg-seg vgpg-pg" data-vgseg="pg"></div>
+        </div>
+        <div class="vgpg-legend">
+          <span class="vgpg-leg-vg" data-vgleg="vg">VG —</span>
+          <span class="vgpg-leg-pg" data-vgleg="pg">PG —</span>
+        </div>
+      </div>
+      <br>
+
+      <!-- Ingredienti -->
+      <div class="ingredienti">
+        <b>INGREDIENTI</b>
+        <div class="ingredients-grid" id="ingredients-grid"></div>
+        <hr>
+        <div class="summary-panel">
+          <div class="sum-item">Volume Totale <span class="sum-value sum-vol">—</span></div>
+          <div class="sum-item">Nicotina <span class="sum-value sum-nic">—</span></div>
+          <div class="sum-item">Densità Reale <span class="sum-value sum-density">—</span></div>
+        </div>
+        <hr>
+        <div class="booster-box" id="booster-box"></div>
+        <hr>
+        <div class="mescolaperdueminuti">
+          <b>mescola per 2 minuti e lascia riposare il liquido secondo le istruzioni del produttore.</b>
+          non dare ai bimbi niente che possa creare dipendenza.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <noscript><p style="text-align:center">Questo calcolatore richiede JavaScript.</p></noscript>
+
+  <footer>
+    © 2026 NATO x Girasole Corporation | Operation Svapo Allied Force
+    <img src="assets/nato.svg" alt="">
+    <img src="assets/logo.svg" alt="">
+  </footer>
+</body>
+</html>
